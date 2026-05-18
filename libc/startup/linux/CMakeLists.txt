@@ -151,8 +151,50 @@ add_startup_object(
     crtn.cpp
 )
 
+# Build __libc_start_main and Scrt1 for shared library support.
+if(LLVM_LIBC_ENABLE_SHARED)
+  add_object_library(
+    libc_start_main
+    SRCS
+      libc_start_main.cpp
+    DEPENDS
+      libc.config.app_h
+      libc.hdr.elf_proxy
+      libc.hdr.link_macros
+      libc.src.__support.OSUtil.linux.auxv
+      libc.src.__support.OSUtil.osutil
+      libc.src.__support.threads.thread
+      libc.src.__support.macros.config
+      libc.src.stdlib.exit
+      libc.src.stdlib.atexit
+      libc.src.unistd.environ
+    COMPILE_OPTIONS
+      -fPIC
+      -ffreestanding
+      -fno-builtin
+      -fno-stack-protector
+  )
+
+  # Scrt1: PIC startup object for dynamically linked executables.
+  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${LIBC_TARGET_ARCHITECTURE}/start_shared.cpp)
+    set(scrt1_arch_dir ${LIBC_TARGET_ARCHITECTURE})
+  else()
+    set(scrt1_arch_dir "")
+  endif()
+
+  if(scrt1_arch_dir)
+    merge_relocatable_object(
+      Scrt1
+      .${scrt1_arch_dir}.start_shared
+    )
+  endif()
+endif()
+
 add_custom_target(libc-startup)
 set(startup_components crt1 crti crtn)
+if(LLVM_LIBC_ENABLE_SHARED AND scrt1_arch_dir)
+  list(APPEND startup_components Scrt1)
+endif()
 foreach(target IN LISTS startup_components)
   set(fq_target_name libc.startup.linux.${target})
   add_dependencies(libc-startup ${fq_target_name})
