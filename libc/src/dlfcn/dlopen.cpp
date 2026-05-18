@@ -11,9 +11,19 @@
 #include "src/__support/common.h"
 #include "src/__support/macros/config.h"
 
+// When the shared library / dynamic linker is enabled, delegate to the
+// runtime loader. Otherwise, return stub values.
+extern "C" {
+void *__rtld_dlopen(const char *filename, int flags)
+    __attribute__((weak));
+}
+
 namespace LIBC_NAMESPACE_DECL {
 
-// TODO(@izaakschroeder): https://github.com/llvm/llvm-project/issues/97919
-LLVM_LIBC_FUNCTION(void *, dlopen, (const char *, int)) { return nullptr; }
+LLVM_LIBC_FUNCTION(void *, dlopen, (const char *filename, int flags)) {
+  if (__rtld_dlopen)
+    return __rtld_dlopen(filename, flags);
+  return nullptr;
+}
 
 } // namespace LIBC_NAMESPACE_DECL

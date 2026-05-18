@@ -11,9 +11,16 @@
 #include "src/__support/common.h"
 #include "src/__support/macros/config.h"
 
+extern "C" {
+int __rtld_dlclose(void *handle) __attribute__((weak));
+}
+
 namespace LIBC_NAMESPACE_DECL {
 
-// TODO(@izaakschroeder): https://github.com/llvm/llvm-project/issues/97917
-LLVM_LIBC_FUNCTION(int, dlclose, (void *)) { return -1; }
+LLVM_LIBC_FUNCTION(int, dlclose, (void *handle)) {
+  if (__rtld_dlclose)
+    return __rtld_dlclose(handle);
+  return -1;
+}
 
 } // namespace LIBC_NAMESPACE_DECL
