@@ -36,7 +36,7 @@
     extern void sym(void);                                                     \
     static void (*static_func_ptr)(void) = sym;                                \
     __asm__ __volatile__("" : "+m"(static_func_ptr) : : "memory");             \
-    *(fp) = static_func_ptr;                                                   \
+    *(fp) = (__typeof__(*(fp)))(uintptr_t) static_func_ptr;                    \
   } while (0)
 #endif
 

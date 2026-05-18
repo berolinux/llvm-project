@@ -20,7 +20,10 @@
 #define REL_DTPMOD R_LARCH_TLS_DTPMOD64
 #define REL_DTPOFF R_LARCH_TLS_DTPREL64
 #define REL_TPOFF R_LARCH_TLS_TPREL64
+// R_LARCH_TLS_DESC64 may not be defined in older elf.h headers.
+#ifdef R_LARCH_TLS_DESC64
 #define REL_TLSDESC R_LARCH_TLS_DESC64
+#endif
 
 #define CRTJMP(pc, sp)                                                         \
   __asm__ __volatile__("move $sp, %1 ; jr %0"                                  \

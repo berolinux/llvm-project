@@ -21,6 +21,7 @@
 #include <elf.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <sys/types.h>
 
 // Architecture-specific relocation definitions.
 #if defined(__x86_64__) && defined(__ILP32__)

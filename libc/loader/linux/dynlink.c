@@ -214,10 +214,12 @@ static void decode_dyn(struct Dso *p) {
   p->strings = (void *)(p->base + dyn[DT_STRTAB]);
   if (dyn[DT_HASH])
     p->hashtab = (void *)(p->base + dyn[DT_HASH]);
-  if (dyn[DT_GNU_HASH])
-    p->ghashtab = (void *)(p->base + dyn[DT_GNU_HASH]);
-  if (dyn[0] & (1UL << DT_GNU_HASH))
-    p->ghashtab = (void *)(p->base + dyn[DT_GNU_HASH]);
+  // DT_GNU_HASH has a high tag value (0x6ffffef5) that exceeds DYN_CNT,
+  // so scan the dynamic section directly.
+  for (size_t *v = p->dynv; v[0]; v += 2) {
+    if (v[0] == DT_GNU_HASH)
+      p->ghashtab = (void *)(p->base + v[1]);
+  }
 }
 
 static void kernel_mapped_dso(struct Dso *p) {
