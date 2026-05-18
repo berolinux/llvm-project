@@ -31,6 +31,22 @@ add_startup_object(
     -fno-builtin
 )
 
+if(LLVM_LIBC_ENABLE_SHARED)
+  add_startup_object(
+    start_shared
+    SRC
+      start_shared.cpp
+    DEPENDS
+      libc.src.__support.macros.attributes
+    COMPILE_OPTIONS
+      -fPIC
+      -fno-stack-protector
+      -fno-omit-frame-pointer
+      -ffreestanding
+      -fno-builtin
+  )
+endif()
+
 add_startup_object(
   irelative
   SRC
