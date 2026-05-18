@@ -858,6 +858,177 @@ void __dls3(size_t *sp, size_t *auxv) {
 // dl_iterate_phdr support
 // ===----------------------------------------------------------------------===
 
+// ===----------------------------------------------------------------------===
+// Runtime dlopen/dlsym/dlclose/dlerror support
+// ===----------------------------------------------------------------------===
+
+static __thread char dl_errbuf[256];
+static __thread int dl_errflag;
+
+static void dl_set_error(const char *msg) {
+  size_t len = strlen(msg);
+  if (len >= sizeof(dl_errbuf))
+    len = sizeof(dl_errbuf) - 1;
+  memcpy(dl_errbuf, msg, len);
+  dl_errbuf[len] = 0;
+  dl_errflag = 1;
+}
+
+void *__rtld_dlopen(const char *filename, int flags) {
+  (void)flags; // TODO: handle RTLD_LAZY, RTLD_NOW, RTLD_GLOBAL, etc.
+
+  if (!filename) {
+    // RTLD_DEFAULT: return handle to the main program.
+    return head;
+  }
+
+  // Check if already loaded.
+  for (struct Dso *p = head; p; p = p->next) {
+    if (p->name && !dl_strcmp(p->name, filename))
+      return p;
+    if (p->shortname && !dl_strcmp(p->shortname, filename))
+      return p;
+  }
+
+  int fd = find_library(filename);
+  if (fd < 0) {
+    dl_set_error("cannot open shared object");
+    return 0;
+  }
+
+  // Allocate DSO struct.
+  size_t namelen = strlen(filename);
+  size_t alloc_size = sizeof(struct Dso) + namelen + 1;
+  alloc_size = ALIGN(alloc_size, 16);
+  struct Dso *p =
+      mmap(0, alloc_size, PROT_READ | PROT_WRITE,
+           MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (p == MAP_FAILED) {
+    close(fd);
+    dl_set_error("out of memory");
+    return 0;
+  }
+  memset(p, 0, alloc_size);
+  memcpy(p->buf, filename, namelen + 1);
+  p->name = p->buf;
+  p->shortname = p->buf;
+
+  if (!map_library(fd, p)) {
+    close(fd);
+    munmap(p, alloc_size);
+    dl_set_error("failed to map shared object");
+    return 0;
+  }
+  close(fd);
+
+  decode_dyn(p);
+
+  // Add to DSO list.
+  p->prev = tail;
+  tail->next = p;
+  tail = p;
+  add_syms(p);
+
+  // Load transitive dependencies.
+  load_deps(p);
+
+  // Relocate the new library and its dependencies.
+  reloc_all(p);
+
+  // Run constructors.
+  if (!p->constructed) {
+    p->constructed = 1;
+    size_t dyn[DYN_CNT];
+    decode_vec(p->dynv, dyn, DYN_CNT);
+    if (dyn[DT_INIT]) {
+      void (*init)(void) = (void (*)(void))(p->base + dyn[DT_INIT]);
+      init();
+    }
+    if (dyn[DT_INIT_ARRAY]) {
+      size_t *arr = (void *)(p->base + dyn[DT_INIT_ARRAY]);
+      size_t cnt = dyn[DT_INIT_ARRAYSZ] / sizeof(size_t);
+      for (size_t j = 0; j < cnt; j++) {
+        void (*fn)(void) = (void (*)(void))arr[j];
+        if (fn)
+          fn();
+      }
+    }
+  }
+
+  return p;
+}
+
+void *__rtld_dlsym(void *handle, const char *symbol) {
+  struct Dso *dso;
+
+  if (!handle || handle == (void *)-1l /* RTLD_DEFAULT */) {
+    dso = head;
+  } else {
+    dso = (struct Dso *)handle;
+  }
+
+  struct SymbolDef def = find_sym(dso, symbol, 1);
+  if (!def.sym) {
+    dl_set_error("symbol not found");
+    return 0;
+  }
+
+  return (void *)(def.dso->base + def.sym->st_value);
+}
+
+int __rtld_dlclose(void *handle) {
+  if (!handle) {
+    dl_set_error("invalid handle");
+    return -1;
+  }
+
+  struct Dso *p = (struct Dso *)handle;
+
+  // Run destructors.
+  size_t dyn[DYN_CNT];
+  decode_vec(p->dynv, dyn, DYN_CNT);
+  if (dyn[DT_FINI_ARRAY]) {
+    size_t *arr = (void *)(p->base + dyn[DT_FINI_ARRAY]);
+    size_t cnt = dyn[DT_FINI_ARRAYSZ] / sizeof(size_t);
+    for (size_t i = cnt; i > 0; i--) {
+      void (*fn)(void) = (void (*)(void))arr[i - 1];
+      if (fn)
+        fn();
+    }
+  }
+  if (dyn[DT_FINI]) {
+    void (*fini)(void) = (void (*)(void))(p->base + dyn[DT_FINI]);
+    fini();
+  }
+
+  // Unmap the library.
+  if (p->map && p->map_len && !p->kernel_mapped) {
+    munmap(p->map, p->map_len);
+  }
+
+  // Remove from DSO list.
+  if (p->prev)
+    p->prev->next = p->next;
+  if (p->next)
+    p->next->prev = p->prev;
+  if (tail == p)
+    tail = p->prev;
+
+  // TODO: properly free the DSO struct.
+  return 0;
+}
+
+char *__rtld_dlerror(void) {
+  if (!dl_errflag)
+    return 0;
+  dl_errflag = 0;
+  return dl_errbuf;
+}
+
+// ===----------------------------------------------------------------------===
+// dl_iterate_phdr support
+// ===----------------------------------------------------------------------===
+
 int dl_iterate_phdr(int (*callback)(struct dl_phdr_info *, size_t, void *),
                     void *data) {
   int ret = 0;

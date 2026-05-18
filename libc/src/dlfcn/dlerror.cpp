@@ -13,9 +13,14 @@
 
 namespace LIBC_NAMESPACE_DECL {
 
-// TODO(@izaakschroeder): https://github.com/llvm/llvm-project/issues/97918
+extern "C" {
+char *__rtld_dlerror(void) __attribute__((weak));
+}
+
 LLVM_LIBC_FUNCTION(char *, dlerror, ()) {
-  return const_cast<char *>("unsupported");
+  if (__rtld_dlerror)
+    return __rtld_dlerror();
+  return const_cast<char *>("dynamic loading not supported");
 }
 
 } // namespace LIBC_NAMESPACE_DECL

@@ -11,10 +11,17 @@
 #include "src/__support/common.h"
 #include "src/__support/macros/config.h"
 
+extern "C" {
+void *__rtld_dlsym(void *handle, const char *symbol)
+    __attribute__((weak));
+}
+
 namespace LIBC_NAMESPACE_DECL {
 
-// TODO(@izaakschroeder): https://github.com/llvm/llvm-project/issues/97920
-LLVM_LIBC_FUNCTION(void *, dlsym, (void *__restrict, const char *__restrict)) {
+LLVM_LIBC_FUNCTION(void *, dlsym,
+                   (void *__restrict handle, const char *__restrict symbol)) {
+  if (__rtld_dlsym)
+    return __rtld_dlsym(handle, symbol);
   return nullptr;
 }
 
