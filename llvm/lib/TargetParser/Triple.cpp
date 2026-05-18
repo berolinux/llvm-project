@@ -610,6 +610,12 @@ StringRef Triple::getEnvironmentTypeName(EnvironmentType Kind) {
     return "mtia";
   case LLVM:
     return "llvm";
+  case LLVMEABI:
+    return "llvmeabi";
+  case LLVMEABIHF:
+    return "llvmeabihf";
+  case LLVMX32:
+    return "llvmx32";
   case Mlibc:
     return "mlibc";
   }
@@ -1023,6 +1029,9 @@ static Triple::EnvironmentType parseEnvironment(StringRef EnvironmentName) {
       .StartsWith("rootsignature", Triple::RootSignature)
       .StartsWith("ohos", Triple::OpenHOS)
       .StartsWith("pauthtest", Triple::PAuthTest)
+      .StartsWith("llvmeabihf", Triple::LLVMEABIHF)
+      .StartsWith("llvmeabi", Triple::LLVMEABI)
+      .StartsWith("llvmx32", Triple::LLVMX32)
       .StartsWith("llvm", Triple::LLVM)
       .StartsWith("mlibc", Triple::Mlibc)
       .StartsWith("mtia", Triple::MTIA)
