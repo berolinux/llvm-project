@@ -336,6 +336,13 @@ if(LLVM_LIBC_ENABLE_LINTING)
   endif()
 endif()
 
+option(LLVM_LIBC_ENABLE_SHARED "Build LLVM libc as a shared library (libc.so) with a dynamic linker" OFF)
+
+# When building shared, all objects need -fPIC.
+if(LLVM_LIBC_ENABLE_SHARED)
+  list(APPEND LIBC_COMPILE_OPTIONS_DEFAULT "-fPIC")
+endif()
+
 option(LLVM_LIBC_INCLUDE_SCUDO "Include the SCUDO standalone as the allocator for LLVM libc" OFF)
 if(LLVM_LIBC_INCLUDE_SCUDO)
   if (NOT ("compiler-rt" IN_LIST LLVM_ENABLE_PROJECTS OR "compiler-rt" IN_LIST LLVM_ENABLE_RUNTIMES))
@@ -418,6 +425,10 @@ if(LLVM_LIBC_FULL_BUILD AND NOT LIBC_TARGET_ARCHITECTURE_IS_SPIRV)
   # The startup system can potentially depend on the library components so add
   # it after the library implementation directories.
   add_subdirectory(startup)
+endif()
+
+if(LLVM_LIBC_ENABLE_SHARED AND LIBC_TARGET_OS_IS_LINUX)
+  add_subdirectory(loader)
 endif()
 
 # The lib and test directories are added at the very end as tests
