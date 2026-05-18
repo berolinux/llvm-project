@@ -23,7 +23,9 @@
 #include <stdint.h>
 
 // Architecture-specific relocation definitions.
-#if defined(__x86_64__)
+#if defined(__x86_64__) && defined(__ILP32__)
+#include "x32/reloc.h"
+#elif defined(__x86_64__)
 #include "x86_64/reloc.h"
 #elif defined(__aarch64__)
 #include "aarch64/reloc.h"
