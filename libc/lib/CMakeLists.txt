@@ -56,6 +56,105 @@ foreach(archive IN ZIP_LISTS
   endif()
 endforeach()
 
+# Build shared libraries when enabled.
+if(LLVM_LIBC_ENABLE_SHARED AND LLVM_LIBC_FULL_BUILD AND LIBC_TARGET_OS_IS_LINUX)
+  # Create a version script that exports all standard C symbols and hides
+  # internal __llvm_libc symbols.
+  set(LIBC_VERSION_SCRIPT "${LIBC_BUILD_DIR}/libc_shared.map")
+  file(WRITE ${LIBC_VERSION_SCRIPT} "{\n  global:\n")
+  # Export standard C library, POSIX, and runtime symbols.
+  # Internal symbols (prefixed with __llvm_libc) remain hidden.
+  file(APPEND ${LIBC_VERSION_SCRIPT}
+    "    /* Standard C / POSIX entrypoints */\n"
+    "    *;\n"
+    "  local:\n"
+    "    __llvm_libc*;\n"
+    "};\n"
+  )
+
+  # Collect all objects for the shared libc.
+  set(shared_entrypoints "")
+  foreach(ep_list TARGET_LIBC_ENTRYPOINTS TARGET_LIBM_ENTRYPOINTS)
+    list(APPEND shared_entrypoints ${${ep_list}})
+  endforeach()
+
+  get_fq_deps_list(shared_fq_deps ${shared_entrypoints})
+  get_all_object_file_deps(shared_all_deps "${shared_fq_deps}")
+
+  set(shared_objects "")
+  foreach(dep IN LISTS shared_all_deps)
+    list(APPEND shared_objects $<$<STREQUAL:$<TARGET_NAME_IF_EXISTS:${dep}>,${dep}>:$<TARGET_OBJECTS:${dep}>>)
+  endforeach()
+  foreach(dep IN LISTS shared_fq_deps)
+    get_target_property(dep_type ${dep} "TARGET_TYPE")
+    if(${dep_type} STREQUAL ${ENTRYPOINT_OBJ_TARGET_TYPE})
+      set(ep_target ${dep})
+      get_target_property(is_alias ${ep_target} "IS_ALIAS")
+      if(is_alias)
+        get_target_property(aliasee ${ep_target} "DEPS")
+        if(aliasee)
+          set(ep_target ${aliasee})
+        endif()
+      endif()
+      list(APPEND shared_objects $<$<STREQUAL:$<TARGET_NAME_IF_EXISTS:${ep_target}>,${ep_target}>:$<TARGET_OBJECTS:${ep_target}>>)
+    endif()
+  endforeach()
+
+  add_library(c_shared SHARED ${shared_objects})
+  set_target_properties(c_shared PROPERTIES
+    OUTPUT_NAME "c"
+    LIBRARY_OUTPUT_DIRECTORY ${LIBC_LIBRARY_DIR}
+    VERSION 1.0.0
+    SOVERSION 1
+  )
+  target_link_options(c_shared PRIVATE
+    -nostdlib -nodefaultlibs
+    -Wl,--version-script=${LIBC_VERSION_SCRIPT}
+    -Wl,-z,relro,-z,now
+  )
+  # The dynamic linker entry point is added if the loader is built.
+  if(TARGET llvm_libc_loader)
+    target_link_libraries(c_shared PRIVATE llvm_libc_loader)
+    target_link_options(c_shared PRIVATE -Wl,-e,_dlstart)
+  endif()
+  target_link_libraries(c_shared PRIVATE libc-headers)
+
+  install(
+    TARGETS c_shared
+    LIBRARY DESTINATION ${LIBC_INSTALL_LIBRARY_DIR}
+    COMPONENT libc
+  )
+
+  # Create the ld-llvm symlink target.
+  if(LIBC_TARGET_ARCHITECTURE_IS_X86_64)
+    set(LLVM_LDSO_NAME "ld-llvm-x86_64.so.1")
+  elseif(LIBC_TARGET_ARCHITECTURE_IS_AARCH64)
+    set(LLVM_LDSO_NAME "ld-llvm-aarch64.so.1")
+  elseif(LIBC_TARGET_ARCHITECTURE_IS_ANY_RISCV)
+    set(LLVM_LDSO_NAME "ld-llvm-riscv64.so.1")
+  elseif(LIBC_TARGET_ARCHITECTURE_IS_ARM)
+    set(LLVM_LDSO_NAME "ld-llvm-armhf.so.1")
+  elseif(LIBC_TARGET_ARCHITECTURE_IS_POWERPC)
+    set(LLVM_LDSO_NAME "ld-llvm-powerpc64.so.1")
+  elseif(LIBC_TARGET_ARCHITECTURE_IS_X86)
+    set(LLVM_LDSO_NAME "ld-llvm-i386.so.1")
+  else()
+    set(LLVM_LDSO_NAME "ld-llvm-unknown.so.1")
+  endif()
+
+  # Create a symlink from ld-llvm-<arch>.so.1 -> libc.so
+  add_custom_command(TARGET c_shared POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E create_symlink
+      $<TARGET_FILE_NAME:c_shared>
+      ${LIBC_LIBRARY_DIR}/${LLVM_LDSO_NAME}
+    COMMENT "Creating dynamic linker symlink ${LLVM_LDSO_NAME} -> libc.so"
+  )
+  install(FILES ${LIBC_LIBRARY_DIR}/${LLVM_LDSO_NAME}
+    DESTINATION ${LIBC_INSTALL_LIBRARY_DIR}
+    COMPONENT libc
+  )
+endif()
+
 install(
   TARGETS ${added_archive_targets}
   ARCHIVE DESTINATION ${LIBC_INSTALL_LIBRARY_DIR}
