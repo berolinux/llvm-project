@@ -100,6 +100,8 @@ std::string Linux::getMultiarchTriple(const Driver &D,
       Libc = "gnu";
     } else if (TargetTriple.isMusl()) {
       Libc = "musl";
+    } else if (TargetTriple.isLLVMLibc()) {
+      return "loongarch64-linux-llvm";
     } else {
       return TargetTriple.str();
     }
@@ -611,6 +613,43 @@ std::string Linux::getDynamicLinker(const ArgList &Args) const {
       ArchName = "powerpc-sf";
 
     return "/lib/ld-musl-" + ArchName + ".so.1";
+  }
+  if (Triple.isLLVMLibc()) {
+    std::string ArchName;
+    bool IsArm = false;
+
+    switch (Arch) {
+    case llvm::Triple::arm:
+    case llvm::Triple::thumb:
+      ArchName = "arm";
+      IsArm = true;
+      break;
+    case llvm::Triple::armeb:
+    case llvm::Triple::thumbeb:
+      ArchName = "armeb";
+      IsArm = true;
+      break;
+    case llvm::Triple::x86:
+      ArchName = "i386";
+      break;
+    case llvm::Triple::x86_64:
+      ArchName = Triple.isX32() ? "x32" : "x86_64";
+      break;
+    case llvm::Triple::ppc64:
+      ArchName = "powerpc64";
+      break;
+    case llvm::Triple::ppc64le:
+      ArchName = "powerpc64le";
+      break;
+    default:
+      ArchName = Triple.getArchName().str();
+    }
+    if (IsArm &&
+        (Triple.getEnvironment() == llvm::Triple::LLVMEABIHF ||
+         tools::arm::getARMFloatABI(*this, Args) == tools::arm::FloatABI::Hard))
+      ArchName += "hf";
+
+    return "/lib/ld-llvm-" + ArchName + ".so.1";
   }
 
   std::string LibDir;
