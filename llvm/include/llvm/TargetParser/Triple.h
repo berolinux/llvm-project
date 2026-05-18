@@ -293,6 +293,9 @@ public:
     MuslX32,
     MuslWALI,
     LLVM,
+    LLVMEABI,
+    LLVMEABIHF,
+    LLVMX32,
 
     MSVC,
     Itanium,
@@ -764,7 +767,8 @@ public:
   bool isOSGlibc() const {
     return (getOS() == Triple::Linux || getOS() == Triple::KFreeBSD ||
             getOS() == Triple::Hurd) &&
-           !isAndroid() && !isMusl() && getEnvironment() != Triple::PAuthTest;
+           !isAndroid() && !isMusl() && !isLLVMLibc() &&
+           getEnvironment() != Triple::PAuthTest;
   }
 
   /// Tests whether the OS is AIX.
@@ -849,6 +853,14 @@ public:
            getEnvironment() == Triple::MuslX32 ||
            getEnvironment() == Triple::MuslWALI ||
            getEnvironment() == Triple::OpenHOS || isOSLiteOS();
+  }
+
+  /// Tests whether the environment is LLVM libc
+  bool isLLVMLibc() const {
+    return getEnvironment() == Triple::LLVM ||
+           getEnvironment() == Triple::LLVMEABI ||
+           getEnvironment() == Triple::LLVMEABIHF ||
+           getEnvironment() == Triple::LLVMX32;
   }
 
   /// Tests whether the target is OHOS
@@ -937,7 +949,9 @@ public:
             getEnvironment() == Triple::GNUEABIHF ||
             getEnvironment() == Triple::GNUEABIHFT64 ||
             getEnvironment() == Triple::OpenHOS ||
-            getEnvironment() == Triple::MuslEABIHF || isOSFuchsia() ||
+            getEnvironment() == Triple::MuslEABIHF ||
+            getEnvironment() == Triple::LLVMEABI ||
+            getEnvironment() == Triple::LLVMEABIHF || isOSFuchsia() ||
             isAndroid()) &&
            isOSBinFormatELF() && !isOSNetBSD();
   }
@@ -1144,7 +1158,8 @@ public:
   /// Tests whether the target is X32.
   bool isX32() const {
     EnvironmentType Env = getEnvironment();
-    return Env == Triple::GNUX32 || Env == Triple::MuslX32;
+    return Env == Triple::GNUX32 || Env == Triple::MuslX32 ||
+           Env == Triple::LLVMX32;
   }
 
   /// Tests whether the target is eBPF.
@@ -1171,7 +1186,8 @@ public:
     EnvironmentType Env = getEnvironment();
     return Env == llvm::Triple::GNUEABIHF ||
            Env == llvm::Triple::GNUEABIHFT64 ||
-           Env == llvm::Triple::MuslEABIHF || Env == llvm::Triple::EABIHF;
+           Env == llvm::Triple::MuslEABIHF ||
+           Env == llvm::Triple::LLVMEABIHF || Env == llvm::Triple::EABIHF;
   }
 
   /// Tests whether the target supports comdat
