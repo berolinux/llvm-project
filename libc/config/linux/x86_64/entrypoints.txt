@@ -487,6 +487,47 @@ set(TARGET_LIBC_ENTRYPOINTS
     # sys/time.h entrypoints
     libc.src.sys.time.setitimer
     libc.src.sys.time.getitimer
+
+    # pwd.h entrypoints
+    libc.src.pwd.getpwnam
+    libc.src.pwd.getpwuid
+    libc.src.pwd.getpwnam_r
+    libc.src.pwd.getpwuid_r
+    libc.src.pwd.getpwent
+    libc.src.pwd.setpwent
+    libc.src.pwd.endpwent
+
+    # grp.h entrypoints
+    libc.src.grp.getgrnam
+    libc.src.grp.getgrgid
+    libc.src.grp.getgrnam_r
+    libc.src.grp.getgrgid_r
+    libc.src.grp.getgrent
+    libc.src.grp.setgrent
+    libc.src.grp.endgrent
+
+    # utmpx.h entrypoints
+    libc.src.utmpx.getutxent
+    libc.src.utmpx.getutxid
+    libc.src.utmpx.getutxline
+    libc.src.utmpx.pututxline
+    libc.src.utmpx.setutxent
+    libc.src.utmpx.endutxent
+
+    # ftw.h entrypoints
+    libc.src.ftw.ftw
+    libc.src.ftw.nftw
+
+    # fts.h entrypoints
+    libc.src.fts.fts_open
+    libc.src.fts.fts_read
+    libc.src.fts.fts_children
+    libc.src.fts.fts_set
+    libc.src.fts.fts_close
+
+    # wordexp.h entrypoints
+    libc.src.wordexp.wordexp
+    libc.src.wordexp.wordfree
 )
 
 if(LLVM_LIBC_INCLUDE_SCUDO)

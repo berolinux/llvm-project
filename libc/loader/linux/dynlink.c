@@ -149,7 +149,7 @@ static ElfSym *gnu_lookup_filtered(uint32_t h1, uint32_t *hashtab,
 
 #define OK_TYPES                                                               \
   (1 << STT_NOTYPE | 1 << STT_OBJECT | 1 << STT_FUNC | 1 << STT_COMMON |     \
-   1 << STT_TLS)
+   1 << STT_TLS | 1 << STT_GNU_IFUNC)
 #define OK_BINDS (1 << STB_GLOBAL | 1 << STB_WEAK | 1 << STB_GNU_UNIQUE)
 
 static struct SymbolDef find_sym(struct Dso *dso, const char *s,
@@ -300,6 +300,13 @@ static void do_relocs(struct Dso *dso, size_t *rel, size_t rel_size,
 
     sym_val = def.sym ? (size_t)(def.dso->base + def.sym->st_value) : 0;
 
+    // If the symbol is an IFUNC, resolve it by calling the resolver function.
+    if (def.sym && (def.sym->st_info & 0xf) == STT_GNU_IFUNC &&
+        type != REL_COPY) {
+      typedef size_t (*ifunc_resolver_t)(void);
+      sym_val = ((ifunc_resolver_t)sym_val)();
+    }
+
     switch (type) {
     case REL_SYMBOLIC:
     case REL_GOT:
@@ -309,6 +316,15 @@ static void do_relocs(struct Dso *dso, size_t *rel, size_t rel_size,
     case REL_RELATIVE:
       *reloc_addr = (size_t)base + addend;
       break;
+#ifdef REL_IRELATIVE
+    case REL_IRELATIVE: {
+      // IRELATIVE: call the function at (base + addend) to get the
+      // final address.
+      typedef size_t (*ifunc_resolver_t)(void);
+      *reloc_addr = ((ifunc_resolver_t)((size_t)base + addend))();
+      break;
+    }
+#endif
     case REL_COPY:
       if (def.sym)
         memcpy(reloc_addr, (void *)sym_val, def.sym->st_size);
@@ -527,12 +543,52 @@ static ElfEhdr *map_library(int fd, struct Dso *dso) {
   return (ElfEhdr *)(dso->base);
 }
 
-// Search for a library file in standard paths.
-static int find_library(const char *name) {
-  // Simple search: try /lib, /usr/lib, and LD_LIBRARY_PATH.
+// ===----------------------------------------------------------------------===
+// Library search with DT_RPATH / DT_RUNPATH / LD_LIBRARY_PATH support
+// ===----------------------------------------------------------------------===
+
+static const char *ld_library_path;
+
+// Try to open a library by searching a colon-separated list of directories.
+static int try_path_list(const char *list, const char *name, char *buf) {
+  if (!list)
+    return -1;
+  size_t nlen = strlen(name);
+  while (*list) {
+    const char *sep = list;
+    while (*sep && *sep != ':')
+      sep++;
+    size_t plen = (size_t)(sep - list);
+    if (plen == 0) {
+      // Empty component means current directory.
+      plen = 1;
+      list = ".";
+    }
+    if (plen + 1 + nlen < PATH_MAX) {
+      memcpy(buf, list, plen);
+      buf[plen] = '/';
+      memcpy(buf + plen + 1, name, nlen + 1);
+      int fd = open(buf, O_RDONLY);
+      if (fd >= 0)
+        return fd;
+    }
+    list = sep;
+    if (*list == ':')
+      list++;
+  }
+  return -1;
+}
+
+// Search for a library file using the full ELF search order:
+//   1. DT_RPATH (if DT_RUNPATH is absent)
+//   2. LD_LIBRARY_PATH
+//   3. DT_RUNPATH
+//   4. Default system paths
+static int find_library_from(const char *name, struct Dso *needed_by) {
   static const char *search_paths[] = {"/lib", "/usr/lib", "/lib64",
                                        "/usr/lib64", 0};
   char buf[PATH_MAX];
+  int fd;
 
   // If it contains a slash, use as-is.
   for (const char *p = name; *p; p++) {
@@ -540,6 +596,41 @@ static int find_library(const char *name) {
       return open(name, O_RDONLY);
   }
 
+  // Extract DT_RPATH and DT_RUNPATH from the requesting DSO.
+  const char *rpath = 0;
+  const char *runpath = 0;
+  if (needed_by && needed_by->dynv && needed_by->strings) {
+    int has_runpath = 0;
+    // First pass: check if DT_RUNPATH exists (presence disables DT_RPATH).
+    for (size_t *v = needed_by->dynv; v[0]; v += 2) {
+      if (v[0] == DT_RUNPATH) {
+        has_runpath = 1;
+        runpath = needed_by->strings + v[1];
+      }
+      if (v[0] == DT_RPATH)
+        rpath = needed_by->strings + v[1];
+    }
+    // DT_RPATH is only used when DT_RUNPATH is absent.
+    if (has_runpath)
+      rpath = 0;
+  }
+
+  // Step 1: DT_RPATH (only if no DT_RUNPATH).
+  fd = try_path_list(rpath, name, buf);
+  if (fd >= 0)
+    return fd;
+
+  // Step 2: LD_LIBRARY_PATH.
+  fd = try_path_list(ld_library_path, name, buf);
+  if (fd >= 0)
+    return fd;
+
+  // Step 3: DT_RUNPATH.
+  fd = try_path_list(runpath, name, buf);
+  if (fd >= 0)
+    return fd;
+
+  // Step 4: Default system paths.
   for (int i = 0; search_paths[i]; i++) {
     size_t plen = strlen(search_paths[i]);
     size_t nlen = strlen(name);
@@ -548,12 +639,17 @@ static int find_library(const char *name) {
     memcpy(buf, search_paths[i], plen);
     buf[plen] = '/';
     memcpy(buf + plen + 1, name, nlen + 1);
-    int fd = open(buf, O_RDONLY);
+    fd = open(buf, O_RDONLY);
     if (fd >= 0)
       return fd;
   }
 
   return -1;
+}
+
+// Legacy find_library for backward compatibility.
+static int find_library(const char *name) {
+  return find_library_from(name, 0);
 }
 
 static void add_syms(struct Dso *p) {
@@ -606,7 +702,7 @@ static void load_deps(struct Dso *p) {
       }
 
       if (!dep) {
-        int fd = find_library(name);
+        int fd = find_library_from(name, p);
         if (fd < 0) {
           error("cannot find dependency: %s", name);
           continue;
@@ -734,6 +830,14 @@ void __dls3(size_t *sp, size_t *auxv) {
 
   // Activate error reporting.
   error = error_impl;
+
+  // Pick up LD_LIBRARY_PATH from the environment.
+  for (char **e = envp; *e; e++) {
+    if (!memcmp(*e, "LD_LIBRARY_PATH=", 16)) {
+      ld_library_path = *e + 16;
+      break;
+    }
+  }
 
   // If AT_PHDR != ldso.phdr, the kernel already loaded the main program.
   if (aux[AT_PHDR] != (size_t)ldso.phdr) {

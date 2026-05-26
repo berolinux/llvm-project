@@ -1,0 +1,21 @@
+header: wordexp.h
+standards:
+  - posix
+types:
+  - type_name: wordexp_t
+  - type_name: size_t
+functions:
+  - name: wordexp
+    standards:
+      - posix
+    return_type: int
+    arguments:
+      - type: const char *__restrict
+      - type: wordexp_t *__restrict
+      - type: int
+  - name: wordfree
+    standards:
+      - posix
+    return_type: void
+    arguments:
+      - type: wordexp_t *

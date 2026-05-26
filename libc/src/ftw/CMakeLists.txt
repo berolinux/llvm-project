@@ -1,0 +1,22 @@
+add_entrypoint_object(
+  nftw
+  SRCS
+    nftw.cpp
+  HDRS
+    nftw.h
+  DEPENDS
+    libc.include.ftw
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  ftw
+  SRCS
+    ftw.cpp
+  HDRS
+    ftw.h
+  DEPENDS
+    libc.include.ftw
+    libc.src.__support.common
+    libc.src.ftw.nftw
+)

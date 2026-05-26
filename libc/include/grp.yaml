@@ -1,0 +1,55 @@
+header: grp.h
+standards:
+  - posix
+types:
+  - type_name: gid_t
+  - type_name: size_t
+  - type_name: struct_group
+functions:
+  - name: getgrnam
+    standards:
+      - posix
+    return_type: struct group *
+    arguments:
+      - type: const char *
+  - name: getgrgid
+    standards:
+      - posix
+    return_type: struct group *
+    arguments:
+      - type: gid_t
+  - name: getgrnam_r
+    standards:
+      - posix
+    return_type: int
+    arguments:
+      - type: const char *
+      - type: struct group *
+      - type: char *
+      - type: size_t
+      - type: struct group **
+  - name: getgrgid_r
+    standards:
+      - posix
+    return_type: int
+    arguments:
+      - type: gid_t
+      - type: struct group *
+      - type: char *
+      - type: size_t
+      - type: struct group **
+  - name: getgrent
+    standards:
+      - posix
+    return_type: struct group *
+    arguments: []
+  - name: setgrent
+    standards:
+      - posix
+    return_type: void
+    arguments: []
+  - name: endgrent
+    standards:
+      - posix
+    return_type: void
+    arguments: []

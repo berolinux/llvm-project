@@ -23,6 +23,7 @@
 #define REL_DTPOFF R_X86_64_DTPOFF64
 #define REL_TPOFF R_X86_64_TPOFF64
 #define REL_TLSDESC R_X86_64_TLSDESC
+#define REL_IRELATIVE R_X86_64_IRELATIVE
 
 // Jump to application entry point, switching to the given stack pointer.
 #define CRTJMP(pc, sp)                                                         \

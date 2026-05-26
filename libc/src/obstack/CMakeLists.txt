@@ -1,0 +1,9 @@
+add_entrypoint_object(
+  obstack
+  SRCS
+    obstack.cpp
+  HDRS
+    ../../../include/llvm-libc-types/struct_obstack.h
+  DEPENDS
+    libc.src.__support.common
+)

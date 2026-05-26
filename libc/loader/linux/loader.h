@@ -103,6 +103,9 @@ enum {
 #ifndef REL_OFFSET32
   REL_OFFSET32 = -91,
 #endif
+#ifndef REL_IRELATIVE
+  REL_IRELATIVE = -90,
+#endif
 };
 
 #define IS_RELATIVE(x) (ELF_R_TYPE(x) == REL_RELATIVE)

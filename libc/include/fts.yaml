@@ -1,0 +1,42 @@
+header: fts.h
+standards:
+  - POSIX
+types:
+  - type_name: FTS
+  - type_name: FTSENT
+functions:
+  - name: fts_open
+    standards:
+      - POSIX
+    return_type: FTS *
+    arguments:
+      - type: char * const *
+      - type: int
+      - type: int (*)(const FTSENT **, const FTSENT **)
+  - name: fts_read
+    standards:
+      - POSIX
+    return_type: FTSENT *
+    arguments:
+      - type: FTS *
+  - name: fts_children
+    standards:
+      - POSIX
+    return_type: FTSENT *
+    arguments:
+      - type: FTS *
+      - type: int
+  - name: fts_set
+    standards:
+      - POSIX
+    return_type: int
+    arguments:
+      - type: FTS *
+      - type: FTSENT *
+      - type: int
+  - name: fts_close
+    standards:
+      - POSIX
+    return_type: int
+    arguments:
+      - type: FTS *

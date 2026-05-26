@@ -1,0 +1,22 @@
+add_entrypoint_object(
+  wordexp
+  SRCS
+    wordexp.cpp
+  HDRS
+    wordexp.h
+    wordfree.h
+  DEPENDS
+    libc.include.wordexp
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  wordfree
+  SRCS
+    wordexp.cpp
+  HDRS
+    wordfree.h
+  DEPENDS
+    libc.include.wordexp
+    libc.src.__support.common
+)

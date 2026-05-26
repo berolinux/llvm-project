@@ -1,0 +1,5 @@
+header: obstack.h
+standards:
+  - GNUExtensions
+types:
+  - type_name: struct_obstack

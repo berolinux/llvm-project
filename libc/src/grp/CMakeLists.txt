@@ -1,0 +1,76 @@
+add_entrypoint_object(
+  getgrnam
+  SRCS
+    getgrnam.cpp
+  HDRS
+    getgrnam.h
+  DEPENDS
+    libc.include.grp
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  getgrgid
+  SRCS
+    getgrgid.cpp
+  HDRS
+    getgrgid.h
+  DEPENDS
+    libc.include.grp
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  getgrnam_r
+  SRCS
+    getgrnam_r.cpp
+  HDRS
+    getgrnam_r.h
+  DEPENDS
+    libc.include.grp
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  getgrgid_r
+  SRCS
+    getgrgid_r.cpp
+  HDRS
+    getgrgid_r.h
+  DEPENDS
+    libc.include.grp
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  getgrent
+  SRCS
+    getgrent.cpp
+  HDRS
+    getgrent.h
+  DEPENDS
+    libc.include.grp
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  setgrent
+  SRCS
+    setgrent.cpp
+  HDRS
+    setgrent.h
+  DEPENDS
+    libc.include.grp
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  endgrent
+  SRCS
+    endgrent.cpp
+  HDRS
+    endgrent.h
+  DEPENDS
+    libc.include.grp
+    libc.src.__support.common
+)

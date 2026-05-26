@@ -1,0 +1,65 @@
+add_entrypoint_object(
+  getutxent
+  SRCS
+    getutxent.cpp
+  HDRS
+    getutxent.h
+  DEPENDS
+    libc.include.utmpx
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  getutxid
+  SRCS
+    getutxid.cpp
+  HDRS
+    getutxid.h
+  DEPENDS
+    libc.include.utmpx
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  getutxline
+  SRCS
+    getutxline.cpp
+  HDRS
+    getutxline.h
+  DEPENDS
+    libc.include.utmpx
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  pututxline
+  SRCS
+    pututxline.cpp
+  HDRS
+    pututxline.h
+  DEPENDS
+    libc.include.utmpx
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  setutxent
+  SRCS
+    setutxent.cpp
+  HDRS
+    setutxent.h
+  DEPENDS
+    libc.include.utmpx
+    libc.src.__support.common
+)
+
+add_entrypoint_object(
+  endutxent
+  SRCS
+    endutxent.cpp
+  HDRS
+    endutxent.h
+  DEPENDS
+    libc.include.utmpx
+    libc.src.__support.common
+)

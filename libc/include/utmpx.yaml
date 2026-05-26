@@ -1,0 +1,40 @@
+header: utmpx.h
+standards:
+  - posix
+types:
+  - type_name: pid_t
+  - type_name: struct_utmpx
+functions:
+  - name: getutxent
+    standards:
+      - posix
+    return_type: struct utmpx *
+    arguments: []
+  - name: getutxid
+    standards:
+      - posix
+    return_type: struct utmpx *
+    arguments:
+      - type: const struct utmpx *
+  - name: getutxline
+    standards:
+      - posix
+    return_type: struct utmpx *
+    arguments:
+      - type: const struct utmpx *
+  - name: pututxline
+    standards:
+      - posix
+    return_type: struct utmpx *
+    arguments:
+      - type: const struct utmpx *
+  - name: setutxent
+    standards:
+      - posix
+    return_type: void
+    arguments: []
+  - name: endutxent
+    standards:
+      - posix
+    return_type: void
+    arguments: []

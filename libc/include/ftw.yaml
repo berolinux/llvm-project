@@ -1,0 +1,23 @@
+header: ftw.h
+standards:
+  - posix
+types:
+  - type_name: struct_FTW
+functions:
+  - name: ftw
+    standards:
+      - posix
+    return_type: int
+    arguments:
+      - type: const char *
+      - type: int (*)(const char *, const struct stat *, int)
+      - type: int
+  - name: nftw
+    standards:
+      - posix
+    return_type: int
+    arguments:
+      - type: const char *
+      - type: int (*)(const char *, const struct stat *, int, struct FTW *)
+      - type: int
+      - type: int
