@@ -1,0 +1,33 @@
+set(LLVM_LINK_COMPONENTS
+  Core
+  Support
+  Target
+  X86CodeGen
+  X86AsmParser
+  X86Desc
+  X86Info
+  CodeGen
+  AsmPrinter
+  SelectionDAG
+  GlobalISel
+  MCParser
+  TransformUtils
+  ScalarOpts
+  InstCombine
+  Analysis
+  Passes
+)
+
+add_hlc_tool(hlc
+  hlc.cpp
+)
+
+target_link_libraries(hlc
+  PRIVATE
+  HLCBasic
+  HLCLex
+  HLCParse
+  HLCAST
+  HLCSema
+  HLCCodeGen
+)

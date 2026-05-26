@@ -1,0 +1,29 @@
+add_hlc_library(HLCCodeGen
+  CodeGen.cpp
+
+  LINK_LIBS
+  HLCBasic
+  HLCAST
+  HLCSema
+)
+
+target_link_libraries(HLCCodeGen
+  PRIVATE
+  LLVMCore
+  LLVMSupport
+  LLVMTarget
+  LLVMX86CodeGen
+  LLVMX86AsmParser
+  LLVMX86Desc
+  LLVMX86Info
+  LLVMCodeGen
+  LLVMAsmPrinter
+  LLVMSelectionDAG
+  LLVMGlobalISel
+  LLVMMCParser
+  LLVMTransformUtils
+  LLVMScalarOpts
+  LLVMInstCombine
+  LLVMAnalysis
+  LLVMPasses
+)
